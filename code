@@ -1,0 +1,111 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <time.h>
+
+#define MAX_N 10
+
+void print_matrix(int A[MAX_N][MAX_N], int n) {
+    for (int i = 0; i < n; i++) {
+        for (int j = 0; j < n; j++) {
+            printf("%4d ", A[i][j]);
+        }
+        printf("\n");
+    }
+    printf("Diag: ");
+    for (int i = 0; i < n; i++) {
+        printf("%d ", A[i][i]);
+    }
+    printf("\n\n");
+}
+
+int binary_search_pos_desc(int A[MAX_N][MAX_N], int key, int high, int *comps) {
+    int left = 0;
+    int right = high;
+
+    while (left <= right) {
+        int mid = left + (right - left) / 2;
+        (*comps)++;
+        if (A[mid][mid] < key) {
+            right = mid - 1;
+        } else {
+            left = mid + 1;
+        }
+    }
+    return left;
+}
+
+void insertion_sort_diag_binsearch_desc(int A[MAX_N][MAX_N], int n, int *comps, int *shifts) {
+    *comps = 0;
+    *shifts = 0;
+
+    for (int i = 1; i < n; i++) {
+        int key = A[i][i];
+        int pos = binary_search_pos_desc(A, key, i - 1, comps);
+
+        for (int j = i; j > pos; j--) {
+            A[j][j] = A[j - 1][j - 1];
+            (*shifts)++;
+        }
+
+        if (pos != i) {
+            A[pos][pos] = key;
+            (*shifts)++;
+        }
+    }
+}
+
+void copy_matrix(int src[MAX_N][MAX_N], int dst[MAX_N][MAX_N], int n) {
+    for (int i = 0; i < n; i++) {
+        for (int j = 0; j < n; j++) {
+            dst[i][j] = src[i][j];
+        }
+    }
+}
+
+void fill_base_matrix(int A[MAX_N][MAX_N], int n) {
+    for (int i = 0; i < n; i++) {
+        for (int j = 0; j < n; j++) {
+            A[i][j] = (i == j) ? 0 : ((i * 3 + j * 5) % 20);
+        }
+    }
+}
+
+void run_case(const char *title, int base[MAX_N][MAX_N], int diag_vals[], int n) {
+    int A[MAX_N][MAX_N];
+    copy_matrix(base, A, n);
+    for (int i = 0; i < n; i++) {
+        A[i][i] = diag_vals[i];
+    }
+
+    printf("=== %s ===\n", title);
+    printf("Before:\n");
+    print_matrix(A, n);
+
+    int comps = 0, shifts = 0;
+    insertion_sort_diag_binsearch_desc(A, n, &comps, &shifts);
+
+    printf("After (comps=%d, shifts=%d):\n", comps, shifts);
+    print_matrix(A, n);
+}
+
+int main(void) {
+    int n = 8;
+    int base[MAX_N][MAX_N];
+    fill_base_matrix(base, n);
+
+    int sorted_desc[8] = {90, 75, 60, 45, 30, 20, 10, 5};
+
+    srand((unsigned)time(NULL));
+    int random_arr[8];
+    for (int i = 0; i < n; i++) {
+        random_arr[i] = rand() % 100;
+    }
+
+    int reverse_sorted[8] = {5, 10, 20, 30, 45, 60, 75, 90};
+
+    run_case("1. ALREADY SORTED (DESC)", base, sorted_desc, n);
+    run_case("2. RANDOM / UNSORTED", base, random_arr, n);
+    run_case("3. REVERSE SORTED (ASC)", base, reverse_sorted, n);
+
+    return 0;
+}
